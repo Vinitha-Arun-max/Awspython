@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VPCs in {{ region }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #e6f0ff; /* Light blue background */
+        }
+        .navbar-custom {
+            background-color: #0056b3;
+        }
+        .navbar-custom .navbar-brand,
+        .navbar-custom .nav-link,
+        .navbar-custom .navbar-text {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid">
+        <span class="navbar-brand fw-bold">AWS VPC Manager</span>
+        <div class="ms-auto d-flex align-items-center">
+            <span class="navbar-text me-3">
+                👤 Logged in as: <strong>{{ session['access_key'][:8] + "****" }}</strong>
+            </span>
+            <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <form action="{{ url_for('vpcs') }}" method="post" class="mb-4">
+        <label for="region" class="form-label">Select Region:</label>
+        <div class="input-group w-50">
+            <select name="region" class="form-select">
+                <option value="{{ region }}">{{ region }}</option>
+            </select>
+            <button type="submit" class="btn btn-secondary">List VPCs</button>
+        </div>
+    </form>
+
+    <!-- VPC Table -->
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+            VPCs in {{ region }}
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-bordered mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>VPC ID</th>
+                        <th>CIDR Block</th>
+                        <th>State</th>
+                        <th>Delete VPC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for vpc in vpcs %}
+                    <tr>
+                        <td>{{ vpc.VpcId }}</td>
+                        <td>{{ vpc.CidrBlock }}</td>
+                        <td>{{ vpc.State }}</td>
+                        <td>
+                            <form action="{{ url_for('delete_vpc_route') }}" method="post">
+                                <input type="hidden" name="vpc_id" value="{{ vpc.VpcId }}">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Create New VPC -->
+        <div class="col-md-6">
+            <div class="card border-success mb-4">
+                <div class="card-header bg-success text-white">
+                    Create New VPC
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('create_vpc_route') }}" method="post">
+                        <div class="mb-3">
+                            <label for="cidr_block" class="form-label">CIDR Block</label>
+                            <input type="text" class="form-control" name="cidr_block" placeholder="e.g., 10.0.0.0/16" required>
+                        </div>
+                        <button type="submit" class="btn btn-success">Create VPC</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Subnet -->
+        <div class="col-md-6">
+            <div class="card border-info mb-4">
+                <div class="card-header bg-info text-white">
+                    Create Subnet
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('create_subnet_route') }}" method="post">
+                        <div class="mb-3">
+                            <label for="vpc_id" class="form-label">VPC ID</label>
+                            <select name="vpc_id" class="form-select" required>
+                                <option value="">Select VPC</option>
+                                {% for vpc in vpcs %}
+                                <option value="{{ vpc.VpcId }}">{{ vpc.VpcId }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="subnet_cidr" class="form-label">Subnet CIDR Block</label>
+                            <input type="text" class="form-control" name="subnet_cidr" placeholder="e.g., 10.0.1.0/24" required>
+                        </div>
+                        <button type="submit" class="btn btn-info text-white">Create Subnet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-info mt-4">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+</div>
+
+</body>
+</html>
+<!-- IGW, Route Table, and Association -->
+<div class="card border-warning mt-4">
+    <div class="card-header bg-warning text-dark">
+        Create Route Table, IGW & Associate with Subnet
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('create_network_resources') }}" method="post">
+            <div class="mb-3">
+                <label for="vpc_id" class="form-label">VPC ID</label>
+                <select name="vpc_id" class="form-select" required>
+                    {% for vpc in vpcs %}
+                    <option value="{{ vpc.VpcId }}">{{ vpc.VpcId }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="subnet_id" class="form-label">Subnet ID</label>
+                <input type="text" name="subnet_id" class="form-control" placeholder="Enter Subnet ID" required>
+            </div>
+            <button type="submit" class="btn btn-warning text-dark">Create & Associate</button>
+        </form>
+    </div>
+</div>
+
